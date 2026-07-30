@@ -1,0 +1,2522 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <title>Морфологический разбор</title>
+  <style>
+    :root {
+      --bg: #f8e9ea;
+      --surface: #fffafa;
+      --surface-strong: #ffffff;
+      --ink: #261f21;
+      --muted: #6f6265;
+      --line: #e5c7cb;
+      --accent: #934858;
+      --accent-strong: #713342;
+      --accent-soft: #f1ced3;
+      --peach: #f2b8ae;
+      --success: #226a4a;
+      --success-bg: #e7f4ed;
+      --danger: #a12d3e;
+      --danger-bg: #fff0f2;
+      --warning: #875913;
+      --warning-bg: #fff6df;
+      --shadow: 0 18px 50px rgba(95, 42, 54, 0.12);
+      --radius: 28px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      min-width: 320px;
+      background: var(--bg);
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 8% 8%, rgba(242, 184, 174, 0.78), transparent 30%),
+        radial-gradient(circle at 92% 86%, rgba(217, 132, 146, 0.34), transparent 32%),
+        linear-gradient(145deg, #f7dfe1 0%, #fff7f6 50%, #f4d6da 100%);
+      font-family: Arial, Helvetica, sans-serif;
+      line-height: 1.45;
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    summary:focus-visible {
+      outline: 3px solid rgba(147, 72, 88, 0.34);
+      outline-offset: 3px;
+    }
+
+    .app-shell {
+      position: relative;
+      width: min(1120px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 24px 0 48px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      display: grid;
+      flex: 0 0 46px;
+      width: 46px;
+      height: 46px;
+      place-items: center;
+      border: 1px solid rgba(147, 72, 88, 0.22);
+      border-radius: 16px;
+      color: var(--accent-strong);
+      background: rgba(255, 255, 255, 0.72);
+      box-shadow: 0 8px 24px rgba(113, 51, 66, 0.1);
+      font-weight: 800;
+    }
+
+    .brand-text {
+      overflow: hidden;
+    }
+
+    .brand-title {
+      overflow: hidden;
+      margin: 0;
+      font-size: clamp(1rem, 2vw, 1.18rem);
+      font-weight: 800;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .brand-subtitle {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    .ghost-button,
+    .secondary-button,
+    .primary-button {
+      min-height: 48px;
+      border-radius: 15px;
+      padding: 11px 18px;
+      border: 1px solid transparent;
+      font-weight: 800;
+      transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+    }
+
+    .ghost-button:hover,
+    .secondary-button:hover,
+    .primary-button:hover {
+      transform: translateY(-1px);
+    }
+
+    .ghost-button {
+      color: var(--accent-strong);
+      border-color: rgba(147, 72, 88, 0.23);
+      background: rgba(255, 255, 255, 0.68);
+    }
+
+    .primary-button {
+      color: white;
+      background: var(--accent);
+      box-shadow: 0 10px 22px rgba(113, 51, 66, 0.2);
+    }
+
+    .primary-button:hover {
+      background: var(--accent-strong);
+    }
+
+    .secondary-button {
+      color: var(--accent-strong);
+      border-color: var(--line);
+      background: var(--surface-strong);
+    }
+
+    .primary-button:disabled,
+    .secondary-button:disabled,
+    .ghost-button:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+      transform: none;
+    }
+
+    .screen {
+      display: none;
+    }
+
+    .screen.active {
+      display: block;
+      animation: fade-in 0.24s ease-out;
+    }
+
+    @keyframes fade-in {
+      from {
+        opacity: 0;
+        transform: translateY(5px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .hero-card,
+    .trainer-card,
+    .result-card {
+      overflow: hidden;
+      border: 1px solid rgba(147, 72, 88, 0.16);
+      border-radius: var(--radius);
+      background: rgba(255, 250, 250, 0.93);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+
+    .hero-card {
+      display: grid;
+      grid-template-columns: minmax(0, 1.02fr) minmax(300px, 0.78fr);
+    }
+
+    .hero-copy {
+      position: relative;
+      padding: clamp(30px, 5vw, 64px);
+      background:
+        linear-gradient(135deg, rgba(255, 255, 255, 0.72), rgba(248, 229, 231, 0.55));
+    }
+
+    .hero-copy::after {
+      position: absolute;
+      right: -82px;
+      bottom: -110px;
+      width: 250px;
+      height: 250px;
+      border: 2px solid rgba(147, 72, 88, 0.13);
+      border-radius: 50%;
+      content: "";
+      box-shadow:
+        0 0 0 26px rgba(147, 72, 88, 0.05),
+        0 0 0 54px rgba(242, 184, 174, 0.08);
+      pointer-events: none;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      margin-bottom: 18px;
+      border-radius: 999px;
+      padding: 7px 12px;
+      color: var(--accent-strong);
+      background: var(--accent-soft);
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      overflow-wrap: anywhere;
+    }
+
+    h1 {
+      max-width: 700px;
+      margin: 0;
+      font-size: clamp(2.35rem, 6vw, 4.8rem);
+      line-height: 0.98;
+      letter-spacing: -0.045em;
+    }
+
+    .lead {
+      max-width: 670px;
+      margin: 22px 0 0;
+      color: #594c4f;
+      font-size: clamp(1.05rem, 2vw, 1.25rem);
+    }
+
+    .feature-list {
+      display: grid;
+      gap: 12px;
+      margin: 32px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .feature-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      font-weight: 700;
+    }
+
+    .feature-icon {
+      display: grid;
+      flex: 0 0 26px;
+      width: 26px;
+      height: 26px;
+      place-items: center;
+      border-radius: 9px;
+      color: var(--accent-strong);
+      background: var(--accent-soft);
+      font-size: 0.84rem;
+    }
+
+    .start-panel {
+      position: relative;
+      z-index: 1;
+      padding: clamp(26px, 4vw, 48px);
+      border-left: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.8);
+    }
+
+    .panel-title {
+      margin: 0 0 6px;
+      font-size: 1.5rem;
+    }
+
+    .panel-note {
+      margin: 0 0 24px;
+      color: var(--muted);
+    }
+
+    .field-stack {
+      display: grid;
+      gap: 16px;
+    }
+
+    .input-label {
+      display: grid;
+      gap: 7px;
+      color: #453b3d;
+      font-size: 0.92rem;
+      font-weight: 800;
+    }
+
+    .text-input,
+    .answer-select,
+    .answer-input {
+      width: 100%;
+      min-height: 52px;
+      border: 1px solid #d7b8bd;
+      border-radius: 14px;
+      padding: 12px 14px;
+      color: var(--ink);
+      background: white;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+    }
+
+    .text-input:hover,
+    .answer-select:hover,
+    .answer-input:hover {
+      border-color: #bd8f98;
+    }
+
+    .text-input:focus,
+    .answer-select:focus,
+    .answer-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(147, 72, 88, 0.1);
+    }
+
+    .level-heading {
+      margin: 24px 0 10px;
+      font-size: 0.92rem;
+      font-weight: 800;
+    }
+
+    .level-grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    .level-card {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 12px;
+      width: 100%;
+      min-height: 86px;
+      border: 1px solid #ddc1c5;
+      border-radius: 17px;
+      padding: 14px;
+      color: var(--ink);
+      text-align: left;
+      background: #fffdfd;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+    }
+
+    .level-card:hover {
+      border-color: #bd8f98;
+      transform: translateY(-1px);
+    }
+
+    .level-card.selected {
+      border-color: var(--accent);
+      background: #fff7f8;
+      box-shadow: 0 0 0 4px rgba(147, 72, 88, 0.1);
+    }
+
+    .level-number {
+      display: grid;
+      width: 38px;
+      height: 38px;
+      place-items: center;
+      border-radius: 12px;
+      color: white;
+      background: var(--accent);
+      font-weight: 900;
+    }
+
+    .level-copy strong {
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    .level-copy span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.87rem;
+      font-weight: 400;
+    }
+
+    .start-actions {
+      display: grid;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .form-error {
+      min-height: 22px;
+      margin: 2px 0 0;
+      color: var(--danger);
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+
+    .trainer-header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 16px;
+      align-items: start;
+      padding: 22px 24px 18px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.8);
+    }
+
+    .progress-copy {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      align-items: center;
+    }
+
+    .progress-title {
+      margin: 0;
+      font-size: 1.1rem;
+    }
+
+    .progress-meta {
+      color: var(--muted);
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .progress-track {
+      grid-column: 1 / -1;
+      overflow: hidden;
+      height: 9px;
+      border-radius: 999px;
+      background: #ead6d9;
+    }
+
+    .progress-bar {
+      width: 0;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--accent), #d67f8d);
+      transition: width 0.3s ease;
+    }
+
+    .trainer-body {
+      padding: clamp(22px, 4vw, 44px);
+    }
+
+    .task-heading {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .block-chip,
+    .stage-chip {
+      display: inline-flex;
+      align-items: center;
+      min-height: 34px;
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 0.82rem;
+      font-weight: 900;
+    }
+
+    .block-chip {
+      color: var(--accent-strong);
+      background: var(--accent-soft);
+    }
+
+    .block-chip.hidden {
+      display: none;
+    }
+
+    .stage-chip {
+      color: #5d4d50;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+
+    .sentence-card {
+      border: 1px solid #e2c7cb;
+      border-radius: 22px;
+      padding: clamp(20px, 4vw, 34px);
+      background:
+        linear-gradient(rgba(147, 72, 88, 0.05) 1px, transparent 1px),
+        #fffdfd;
+      background-size: 100% 38px;
+    }
+
+    .sentence-label {
+      margin: 0 0 9px;
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .sentence {
+      margin: 0;
+      font-size: clamp(1.34rem, 3vw, 2.05rem);
+      line-height: 1.48;
+      letter-spacing: -0.015em;
+    }
+
+    .target-word {
+      display: inline;
+      border-radius: 6px;
+      padding: 0 4px 2px;
+      color: var(--accent-strong);
+      background: linear-gradient(transparent 64%, rgba(214, 127, 141, 0.31) 64%);
+      font-weight: 900;
+    }
+
+    .stage-panel {
+      margin-top: 22px;
+      border: 1px solid #e2c7cb;
+      border-radius: 22px;
+      padding: clamp(20px, 3vw, 30px);
+      background: rgba(255, 255, 255, 0.9);
+    }
+
+    .stage-title {
+      margin: 0;
+      font-size: clamp(1.3rem, 2.5vw, 1.75rem);
+      line-height: 1.2;
+    }
+
+    .stage-instruction {
+      margin: 8px 0 20px;
+      color: var(--muted);
+    }
+
+    .answer-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 15px;
+    }
+
+    .answer-field {
+      display: grid;
+      gap: 7px;
+    }
+
+    .answer-field.full-width {
+      grid-column: 1 / -1;
+    }
+
+    .answer-label {
+      color: #493e40;
+      font-size: 0.88rem;
+      font-weight: 800;
+    }
+
+    .answer-select.is-correct,
+    .answer-input.is-correct {
+      border-color: var(--success);
+      background: var(--success-bg);
+    }
+
+    .answer-select.is-wrong,
+    .answer-input.is-wrong {
+      border-color: var(--danger);
+      background: var(--danger-bg);
+    }
+
+    .stage-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-top: 20px;
+    }
+
+    .feedback {
+      display: none;
+      margin-top: 16px;
+      border: 1px solid transparent;
+      border-radius: 16px;
+      padding: 14px 16px;
+      font-weight: 700;
+    }
+
+    .feedback.visible {
+      display: block;
+    }
+
+    .feedback.success {
+      color: var(--success);
+      border-color: #bcdcca;
+      background: var(--success-bg);
+    }
+
+    .feedback.error {
+      color: var(--danger);
+      border-color: #ecc4cb;
+      background: var(--danger-bg);
+    }
+
+    .feedback.hint {
+      color: var(--warning);
+      border-color: #edd69d;
+      background: var(--warning-bg);
+    }
+
+    .feedback-title {
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    .feedback-detail {
+      color: inherit;
+      font-size: 0.93rem;
+      font-weight: 600;
+    }
+
+    .word-stage-dots {
+      display: flex;
+      gap: 7px;
+      margin-top: 20px;
+    }
+
+    .stage-dot {
+      width: 34px;
+      height: 6px;
+      border-radius: 999px;
+      background: #e5d2d5;
+    }
+
+    .stage-dot.done {
+      background: var(--success);
+    }
+
+    .stage-dot.current {
+      background: var(--accent);
+    }
+
+    .result-card {
+      padding: clamp(26px, 5vw, 56px);
+    }
+
+    .result-header {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 18px;
+      align-items: center;
+      margin-bottom: 28px;
+    }
+
+    .result-icon {
+      display: grid;
+      width: 72px;
+      height: 72px;
+      place-items: center;
+      border-radius: 23px;
+      color: white;
+      background: linear-gradient(145deg, var(--accent), #c96f7e);
+      box-shadow: 0 14px 30px rgba(113, 51, 66, 0.22);
+      font-size: 2rem;
+      font-weight: 900;
+    }
+
+    .result-title {
+      margin: 0;
+      font-size: clamp(2rem, 5vw, 3.5rem);
+      line-height: 1;
+      letter-spacing: -0.035em;
+    }
+
+    .result-subtitle {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 1rem;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .stat {
+      min-height: 118px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 17px;
+      background: #fffdfd;
+    }
+
+    .stat-value {
+      display: block;
+      margin-bottom: 8px;
+      color: var(--accent-strong);
+      font-size: clamp(1.45rem, 3vw, 2.1rem);
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .stat-label {
+      color: var(--muted);
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+
+    .result-summary {
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 20px;
+      background: #fff;
+    }
+
+    .result-summary h3 {
+      margin: 0 0 10px;
+      font-size: 1.08rem;
+    }
+
+    .result-summary p {
+      margin: 0;
+      color: var(--muted);
+    }
+
+    .mistake-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 14px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .mistake-list li {
+      border-radius: 999px;
+      padding: 7px 11px;
+      color: var(--danger);
+      background: var(--danger-bg);
+      font-size: 0.88rem;
+      font-weight: 800;
+    }
+
+    .result-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 24px;
+    }
+
+    dialog {
+      width: min(760px, calc(100% - 28px));
+      max-height: calc(100vh - 32px);
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      padding: 0;
+      color: var(--ink);
+      background: var(--surface);
+      box-shadow: 0 30px 90px rgba(56, 24, 32, 0.3);
+    }
+
+    dialog::backdrop {
+      background: rgba(38, 31, 33, 0.52);
+      backdrop-filter: blur(4px);
+    }
+
+    .dialog-header {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: center;
+      border-bottom: 1px solid var(--line);
+      padding: 18px 20px;
+      background: rgba(255, 250, 250, 0.96);
+    }
+
+    .dialog-header h2 {
+      margin: 0;
+      font-size: 1.35rem;
+    }
+
+    .icon-button {
+      display: grid;
+      flex: 0 0 42px;
+      width: 42px;
+      height: 42px;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      color: var(--accent-strong);
+      background: white;
+      font-weight: 900;
+    }
+
+    .dialog-body {
+      display: grid;
+      gap: 14px;
+      padding: 20px;
+    }
+
+    .plan-section {
+      border: 1px solid var(--line);
+      border-radius: 17px;
+      padding: 17px;
+      background: white;
+    }
+
+    .plan-section h3 {
+      margin: 0 0 9px;
+      color: var(--accent-strong);
+      font-size: 1.05rem;
+    }
+
+    .plan-section ol {
+      margin: 0;
+      padding-left: 22px;
+    }
+
+    .plan-section li + li {
+      margin-top: 6px;
+    }
+
+    .sr-only {
+      position: absolute;
+      overflow: hidden;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      border: 0;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+
+    @media (max-width: 840px) {
+      .hero-card {
+        grid-template-columns: 1fr;
+      }
+
+      .start-panel {
+        border-top: 1px solid var(--line);
+        border-left: 0;
+      }
+
+      .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 620px) {
+      .app-shell {
+        width: min(100% - 20px, 1120px);
+        padding-top: 12px;
+      }
+
+      .topbar {
+        align-items: flex-start;
+      }
+
+      .brand-subtitle {
+        display: none;
+      }
+
+      .ghost-button {
+        min-height: 44px;
+        padding: 9px 12px;
+        font-size: 0.87rem;
+      }
+
+      .hero-copy,
+      .start-panel,
+      .trainer-body,
+      .result-card {
+        padding: 22px;
+      }
+
+      h1 {
+        font-size: clamp(2.15rem, 13vw, 3.5rem);
+      }
+
+      .answer-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .answer-field.full-width {
+        grid-column: auto;
+      }
+
+      .trainer-header {
+        grid-template-columns: 1fr;
+        padding: 18px;
+      }
+
+      .trainer-header .ghost-button {
+        justify-self: start;
+      }
+
+      .result-header {
+        grid-template-columns: 1fr;
+      }
+
+      .result-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 19px;
+      }
+
+      .result-actions {
+        display: grid;
+      }
+
+      .result-actions button {
+        width: 100%;
+      }
+    }
+
+    @media (max-width: 390px) {
+      .brand-mark {
+        display: none;
+      }
+
+      .brand-title {
+        font-size: 0.92rem;
+      }
+
+      .hero-copy,
+      .start-panel,
+      .trainer-body,
+      .result-card {
+        padding: 18px;
+      }
+
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .stage-actions {
+        display: grid;
+      }
+
+      .stage-actions button {
+        width: 100%;
+      }
+
+      .sentence-card,
+      .stage-panel {
+        border-radius: 18px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    @media print {
+      body {
+        background: white;
+      }
+
+      .topbar,
+      #startScreen,
+      #trainerScreen,
+      .result-actions {
+        display: none !important;
+      }
+
+      .app-shell {
+        width: 100%;
+        padding: 0;
+      }
+
+      #resultScreen.active {
+        display: block;
+      }
+
+      .result-card {
+        border: 0;
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">М</div>
+        <div class="brand-text">
+          <p class="brand-title">Морфологический разбор</p>
+          <p class="brand-subtitle">Повторение перед 6-м классом · версия 2</p>
+        </div>
+      </div>
+      <button class="ghost-button" id="openPlanButton" type="button">План разбора</button>
+    </header>
+
+    <section class="screen active" id="startScreen" aria-labelledby="mainTitle">
+      <div class="hero-card">
+        <div class="hero-copy">
+          <span class="eyebrow">Русский язык · 6 класс</span>
+          <h1 id="mainTitle">Разбери слово по шагам</h1>
+          <p class="lead">Повтори морфологический разбор существительного, прилагательного и глагола — без лишних признаков и случайных подсказок.</p>
+          <ul class="feature-list">
+            <li><span class="feature-icon" aria-hidden="true">1</span><span>Одно слово и один этап разбора на экране</span></li>
+            <li><span class="feature-icon" aria-hidden="true">2</span><span>Подсказка появляется только после повторной ошибки</span></li>
+            <li><span class="feature-icon" aria-hidden="true">3</span><span>В финале можно повторить только сложные слова</span></li>
+          </ul>
+        </div>
+
+        <form class="start-panel" id="startForm" novalidate>
+          <h2 class="panel-title">Начнём?</h2>
+          <p class="panel-note">Заполни данные и выбери уровень.</p>
+
+          <div class="field-stack">
+            <label class="input-label" for="studentName">
+              Фамилия и имя
+              <input class="text-input" id="studentName" name="studentName" type="text" autocomplete="name" maxlength="80" placeholder="Например: Анна Смирнова" required>
+            </label>
+
+            <label class="input-label" for="studentClass">
+              Класс
+              <input class="text-input" id="studentClass" name="studentClass" type="text" maxlength="12" value="6" placeholder="Например: 6 «К»" required>
+            </label>
+          </div>
+
+          <p class="level-heading">Уровень</p>
+          <div class="level-grid" role="group" aria-label="Выбор уровня">
+            <button class="level-card" type="button" data-level="basic" aria-pressed="false">
+              <span class="level-number">А</span>
+              <span class="level-copy">
+                <strong>Базовый</strong>
+                <span>Части речи идут блоками, а начальная форма выбирается из вариантов.</span>
+              </span>
+            </button>
+            <button class="level-card" type="button" data-level="advanced" aria-pressed="false">
+              <span class="level-number">Б</span>
+              <span class="level-copy">
+                <strong>Повышенный</strong>
+                <span>Части речи перемешаны, начальную форму нужно записать самостоятельно.</span>
+              </span>
+            </button>
+          </div>
+
+          <div class="start-actions">
+            <p class="form-error" id="startError" role="alert" aria-live="polite"></p>
+            <button class="primary-button" type="submit">Начать тренировку</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section class="screen" id="trainerScreen" aria-labelledby="stageTitle">
+      <div class="trainer-card">
+        <div class="trainer-header">
+          <div>
+            <div class="progress-copy">
+              <h2 class="progress-title" id="wordProgress">Слово 1 из 15</h2>
+              <span class="progress-meta" id="levelLabel">Базовый уровень</span>
+              <span class="progress-meta" id="cleanWordsLabel">Без ошибок: 0</span>
+            </div>
+          </div>
+          <button class="ghost-button" id="exitButton" type="button">К началу</button>
+          <div class="progress-track" aria-hidden="true">
+            <div class="progress-bar" id="progressBar"></div>
+          </div>
+        </div>
+
+        <div class="trainer-body">
+          <div class="task-heading">
+            <span class="block-chip" id="blockChip">Имя существительное</span>
+            <span class="stage-chip" id="stageCounter">Этап 1 из 4</span>
+          </div>
+
+          <div class="sentence-card">
+            <p class="sentence-label">Разбираем слово в предложении</p>
+            <p class="sentence" id="sentenceText"></p>
+          </div>
+
+          <form class="stage-panel" id="stageForm" novalidate>
+            <h2 class="stage-title" id="stageTitle">Основа разбора</h2>
+            <p class="stage-instruction" id="stageInstruction"></p>
+            <div class="answer-grid" id="answerGrid"></div>
+
+            <div class="feedback" id="feedback" role="status" aria-live="polite">
+              <span class="feedback-title" id="feedbackTitle"></span>
+              <span class="feedback-detail" id="feedbackDetail"></span>
+            </div>
+
+            <div class="stage-actions">
+              <button class="primary-button" id="checkButton" type="submit">Проверить</button>
+              <button class="primary-button" id="nextButton" type="button" hidden>Продолжить</button>
+            </div>
+
+            <div class="word-stage-dots" id="stageDots" aria-label="Этапы разбора"></div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="resultScreen" aria-labelledby="resultTitle">
+      <div class="result-card">
+        <div class="result-header">
+          <div class="result-icon" aria-hidden="true">✓</div>
+          <div>
+            <h2 class="result-title" id="resultTitle">Тренировка завершена</h2>
+            <p class="result-subtitle" id="resultIdentity"></p>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat">
+            <span class="stat-value" id="resultCleanWords">0/15</span>
+            <span class="stat-label">слов выполнено без ошибок</span>
+          </div>
+          <div class="stat">
+            <span class="stat-value" id="resultFirstTry">0%</span>
+            <span class="stat-label">этапов выполнено с первой попытки</span>
+          </div>
+          <div class="stat">
+            <span class="stat-value" id="resultHints">0</span>
+            <span class="stat-label">подсказок использовано</span>
+          </div>
+          <div class="stat">
+            <span class="stat-value" id="resultTime">00:00</span>
+            <span class="stat-label">время прохождения</span>
+          </div>
+        </div>
+
+        <div class="result-summary">
+          <h3 id="resultMessageTitle">Итог</h3>
+          <p id="resultMessage"></p>
+          <ul class="mistake-list" id="mistakeList"></ul>
+        </div>
+
+        <div class="result-actions">
+          <button class="primary-button" id="repeatMistakesButton" type="button">Повторить сложные слова</button>
+          <button class="secondary-button" id="restartLevelButton" type="button">Пройти уровень снова</button>
+          <button class="secondary-button" id="printButton" type="button">Распечатать результат</button>
+          <button class="ghost-button" id="homeButton" type="button">К выбору уровня</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="planDialog" aria-labelledby="planTitle">
+    <div class="dialog-header">
+      <h2 id="planTitle">План морфологического разбора</h2>
+      <button class="icon-button" id="closePlanButton" type="button" aria-label="Закрыть">×</button>
+    </div>
+    <div class="dialog-body">
+      <section class="plan-section">
+        <h3>Имя существительное</h3>
+        <ol>
+          <li>Часть речи, значение предмета, падежный вопрос. Начальная форма — именительный падеж, единственное число.</li>
+          <li>Постоянные признаки: собственное или нарицательное, одушевлённое или неодушевлённое, род, склонение.</li>
+          <li>Непостоянные признаки: число, падеж.</li>
+          <li>Синтаксическая роль в предложении.</li>
+        </ol>
+      </section>
+      <section class="plan-section">
+        <h3>Имя прилагательное</h3>
+        <ol>
+          <li>Часть речи, значение признака предмета, вопрос. Начальная форма — именительный падеж, единственное число, мужской род.</li>
+          <li>Морфологические признаки: полная или краткая форма, число, род в единственном числе, падеж у полной формы.</li>
+          <li>Синтаксическая роль в предложении.</li>
+        </ol>
+      </section>
+      <section class="plan-section">
+        <h3>Глагол</h3>
+        <ol>
+          <li>Часть речи, значение действия, вопрос. Начальная форма — неопределённая форма.</li>
+          <li>Постоянные признаки: возвратность, вид, спряжение.</li>
+          <li>Непостоянные признаки: время, число, лицо в настоящем или будущем времени, род в прошедшем времени единственного числа.</li>
+          <li>Синтаксическая роль в предложении.</li>
+        </ol>
+      </section>
+    </div>
+  </dialog>
+
+  <script>
+    "use strict";
+
+    const POS = {
+      noun: {
+        label: "имя существительное",
+        block: "Имя существительное",
+        meaning: "предмет"
+      },
+      adjective: {
+        label: "имя прилагательное",
+        block: "Имя прилагательное",
+        meaning: "признак предмета"
+      },
+      verb: {
+        label: "глагол",
+        block: "Глагол",
+        meaning: "действие предмета"
+      }
+    };
+
+    const CHOICES = {
+      pos: ["имя существительное", "имя прилагательное", "глагол"],
+      meaning: ["предмет", "признак предмета", "действие предмета"],
+      nounQuestion: [
+        "кто? что?",
+        "кого? чего?",
+        "кому? чему?",
+        "кого? что?",
+        "кем? чем?",
+        "о ком? о чём?"
+      ],
+      adjectiveQuestion: ["какой?", "какая?", "какое?", "какие?", "какого?", "какому?", "каким?", "какова?"],
+      verbQuestion: ["что делает?", "что делают?", "что сделает?", "что сделают?", "что делали?"],
+      nounType: ["нарицательное", "собственное"],
+      animacy: ["одушевлённое", "неодушевлённое"],
+      gender: ["мужской род", "женский род", "средний род"],
+      declension: ["1-е склонение", "2-е склонение", "3-е склонение"],
+      number: ["единственное число", "множественное число"],
+      case: [
+        "именительный падеж",
+        "родительный падеж",
+        "дательный падеж",
+        "винительный падеж",
+        "творительный падеж",
+        "предложный падеж"
+      ],
+      adjectiveForm: ["полная форма", "краткая форма"],
+      reflexivity: ["возвратный", "невозвратный"],
+      aspect: ["совершенный вид", "несовершенный вид"],
+      conjugation: ["I спряжение", "II спряжение"],
+      tense: ["настоящее время", "будущее время", "прошедшее время"],
+      person: ["1-е лицо", "2-е лицо", "3-е лицо"],
+      syntax: ["подлежащее", "сказуемое", "дополнение", "определение", "обстоятельство"]
+    };
+
+    const BASIC_TASKS = [
+      {
+        id: "b-noun-opushke",
+        pos: "noun",
+        word: "опушке",
+        before: "На ",
+        after: " леса туристы заметили следы медведя и позвали учителя.",
+        question: "о ком? о чём?",
+        initial: "опушка",
+        permanent: {
+          nounType: "нарицательное",
+          animacy: "неодушевлённое",
+          gender: "женский род",
+          declension: "1-е склонение"
+        },
+        variable: {
+          number: "единственное число",
+          case: "предложный падеж"
+        },
+        syntax: "обстоятельство",
+        syntaxDetail: "заметили где? — на опушке; слово является обстоятельством."
+      },
+      {
+        id: "b-noun-lesa",
+        pos: "noun",
+        word: "леса",
+        before: "На опушке ",
+        after: " туристы заметили следы медведя и позвали учителя.",
+        question: "кого? чего?",
+        initial: "лес",
+        permanent: {
+          nounType: "нарицательное",
+          animacy: "неодушевлённое",
+          gender: "мужской род",
+          declension: "2-е склонение"
+        },
+        variable: {
+          number: "единственное число",
+          case: "родительный падеж"
+        },
+        syntax: "определение",
+        syntaxDetail: "опушка какая? — леса; слово является определением."
+      },
+      {
+        id: "b-noun-turisty",
+        pos: "noun",
+        word: "туристы",
+        before: "На опушке леса ",
+        after: " заметили следы медведя и позвали учителя.",
+        question: "кто? что?",
+        initial: "турист",
+        permanent: {
+          nounType: "нарицательное",
+          animacy: "одушевлённое",
+          gender: "мужской род",
+          declension: "2-е склонение"
+        },
+        variable: {
+          number: "множественное число",
+          case: "именительный падеж"
+        },
+        syntax: "подлежащее",
+        syntaxDetail: "кто заметил? — туристы; слово является подлежащим."
+      },
+      {
+        id: "b-noun-sledy",
+        pos: "noun",
+        word: "следы",
+        before: "На опушке леса туристы заметили ",
+        after: " медведя и позвали учителя.",
+        question: "кого? что?",
+        initial: "след",
+        permanent: {
+          nounType: "нарицательное",
+          animacy: "неодушевлённое",
+          gender: "мужской род",
+          declension: "2-е склонение"
+        },
+        variable: {
+          number: "множественное число",
+          case: "винительный падеж"
+        },
+        syntax: "дополнение",
+        syntaxDetail: "заметили что? — следы; слово является дополнением."
+      },
+      {
+        id: "b-noun-medvedya",
+        pos: "noun",
+        word: "медведя",
+        before: "На опушке леса туристы заметили следы ",
+        after: " и позвали учителя.",
+        question: "кого? чего?",
+        initial: "медведь",
+        permanent: {
+          nounType: "нарицательное",
+          animacy: "одушевлённое",
+          gender: "мужской род",
+          declension: "2-е склонение"
+        },
+        variable: {
+          number: "единственное число",
+          case: "родительный падеж"
+        },
+        syntax: "определение",
+        syntaxDetail: "следы чьи? — медведя; слово является определением."
+      },
+      {
+        id: "b-adj-uzkoy",
+        pos: "adjective",
+        word: "узкой",
+        before: "По ",
+        after: " лесной тропинке мы вышли к тихому озеру и увидели высокие сосны под вечерним небом.",
+        question: "какой?",
+        initial: "узкий",
+        features: {
+          adjectiveForm: "полная форма",
+          number: "единственное число",
+          gender: "женский род",
+          case: "дательный падеж"
+        },
+        syntax: "определение",
+        syntaxDetail: "по тропинке какой? — узкой; слово является определением."
+      },
+      {
+        id: "b-adj-lesnoy",
+        pos: "adjective",
+        word: "лесной",
+        before: "По узкой ",
+        after: " тропинке мы вышли к тихому озеру и увидели высокие сосны под вечерним небом.",
+        question: "какой?",
+        initial: "лесной",
+        features: {
+          adjectiveForm: "полная форма",
+          number: "единственное число",
+          gender: "женский род",
+          case: "дательный падеж"
+        },
+        syntax: "определение",
+        syntaxDetail: "по тропинке какой? — лесной; слово является определением."
+      },
+      {
+        id: "b-adj-tihomu",
+        pos: "adjective",
+        word: "тихому",
+        before: "По узкой лесной тропинке мы вышли к ",
+        after: " озеру и увидели высокие сосны под вечерним небом.",
+        question: "какому?",
+        initial: "тихий",
+        features: {
+          adjectiveForm: "полная форма",
+          number: "единственное число",
+          gender: "средний род",
+          case: "дательный падеж"
+        },
+        syntax: "определение",
+        syntaxDetail: "к озеру какому? — тихому; слово является определением."
+      },
+      {
+        id: "b-adj-vysokie",
+        pos: "adjective",
+        word: "высокие",
+        before: "По узкой лесной тропинке мы вышли к тихому озеру и увидели ",
+        after: " сосны под вечерним небом.",
+        question: "какие?",
+        initial: "высокий",
+        features: {
+          adjectiveForm: "полная форма",
+          number: "множественное число",
+          case: "винительный падеж"
+        },
+        syntax: "определение",
+        syntaxDetail: "увидели сосны какие? — высокие; слово является определением."
+      },
+      {
+        id: "b-adj-vechernim",
+        pos: "adjective",
+        word: "вечерним",
+        before: "По узкой лесной тропинке мы вышли к тихому озеру и увидели высокие сосны под ",
+        after: " небом.",
+        question: "каким?",
+        initial: "вечерний",
+        features: {
+          adjectiveForm: "полная форма",
+          number: "единственное число",
+          gender: "средний род",
+          case: "творительный падеж"
+        },
+        syntax: "определение",
+        syntaxDetail: "под небом каким? — вечерним; слово является определением."
+      },
+      {
+        id: "b-verb-osveshchaet",
+        pos: "verb",
+        word: "освещает",
+        before: "Каждое утро солнце ",
+        after: " поляну, птицы прилетают, деревья шумят, а к вечеру ветер разгонит тучи и высушит траву.",
+        question: "что делает?",
+        initial: "освещать",
+        permanent: {
+          reflexivity: "невозвратный",
+          aspect: "несовершенный вид",
+          conjugation: "I спряжение"
+        },
+        variable: {
+          tense: "настоящее время",
+          number: "единственное число",
+          person: "3-е лицо"
+        },
+        syntax: "сказуемое",
+        syntaxDetail: "солнце что делает? — освещает; слово является сказуемым."
+      },
+      {
+        id: "b-verb-priletayut",
+        pos: "verb",
+        word: "прилетают",
+        before: "Каждое утро солнце освещает поляну, птицы ",
+        after: ", деревья шумят, а к вечеру ветер разгонит тучи и высушит траву.",
+        question: "что делают?",
+        initial: "прилетать",
+        permanent: {
+          reflexivity: "невозвратный",
+          aspect: "несовершенный вид",
+          conjugation: "I спряжение"
+        },
+        variable: {
+          tense: "настоящее время",
+          number: "множественное число",
+          person: "3-е лицо"
+        },
+        syntax: "сказуемое",
+        syntaxDetail: "птицы что делают? — прилетают; слово является сказуемым."
+      },
+      {
+        id: "b-verb-shumyat",
+        pos: "verb",
+        word: "шумят",
+        before: "Каждое утро солнце освещает поляну, птицы прилетают, деревья ",
+        after: ", а к вечеру ветер разгонит тучи и высушит траву.",
+        question: "что делают?",
+        initial: "шуметь",
+        permanent: {
+          reflexivity: "невозвратный",
+          aspect: "несовершенный вид",
+          conjugation: "II спряжение"
+        },
+        variable: {
+          tense: "настоящее время",
+          number: "множественное число",
+          person: "3-е лицо"
+        },
+        syntax: "сказуемое",
+        syntaxDetail: "деревья что делают? — шумят; слово является сказуемым.",
+        specialHint: "В слове шумя́т личное окончание ударное: -ят. Это II спряжение."
+      },
+      {
+        id: "b-verb-razgonit",
+        pos: "verb",
+        word: "разгонит",
+        before: "Каждое утро солнце освещает поляну, птицы прилетают, деревья шумят, а к вечеру ветер ",
+        after: " тучи и высушит траву.",
+        question: "что сделает?",
+        initial: "разогнать",
+        permanent: {
+          reflexivity: "невозвратный",
+          aspect: "совершенный вид",
+          conjugation: "II спряжение"
+        },
+        variable: {
+          tense: "будущее время",
+          number: "единственное число",
+          person: "3-е лицо"
+        },
+        syntax: "сказуемое",
+        syntaxDetail: "ветер что сделает? — разгонит; слово является сказуемым.",
+        specialHint: "Разгонит образовано от глагола гнать: разгонишь, разгонит. Это II спряжение."
+      },
+      {
+        id: "b-verb-vysushit",
+        pos: "verb",
+        word: "высушит",
+        before: "Каждое утро солнце освещает поляну, птицы прилетают, деревья шумят, а к вечеру ветер разгонит тучи и ",
+        after: " траву.",
+        question: "что сделает?",
+        initial: "высушить",
+        permanent: {
+          reflexivity: "невозвратный",
+          aspect: "совершенный вид",
+          conjugation: "II спряжение"
+        },
+        variable: {
+          tense: "будущее время",
+          number: "единственное число",
+          person: "3-е лицо"
+        },
+        syntax: "сказуемое",
+        syntaxDetail: "ветер что сделает? — высушит; слово является сказуемым."
+      }
+    ];
+
+    const ADVANCED_TASKS = [
+      {
+        id: "a-noun-rassvete",
+        pos: "noun",
+        word: "рассвете",
+        before: "На ",
+        after: " путешественник вышел к реке, заметил следы медведя и вернулся в лагерь.",
+        question: "о ком? о чём?",
+        initial: "рассвет",
+        permanent: {
+          nounType: "нарицательное",
+          animacy: "неодушевлённое",
+          gender: "мужской род",
+          declension: "2-е склонение"
+        },
+        variable: {
+          number: "единственное число",
+          case: "предложный падеж"
+        },
+        syntax: "обстоятельство",
+        syntaxDetail: "вышел когда? — на рассвете; слово является обстоятельством."
+      },
+      {
+        id: "a-noun-puteshestvennik",
+        pos: "noun",
+        word: "путешественник",
+        before: "На рассвете ",
+        after: " вышел к реке, заметил следы медведя и вернулся в лагерь.",
+        question: "кто? что?",
+        initial: "путешественник",
+        permanent: {
+          nounType: "нарицательное",
+          animacy: "одушевлённое",
+          gender: "мужской род",
+          declension: "2-е склонение"
+        },
+        variable: {
+          number: "единственное число",
+          case: "именительный падеж"
+        },
+        syntax: "подлежащее",
+        syntaxDetail: "кто вышел? — путешественник; слово является подлежащим."
+      },
+      {
+        id: "a-noun-reke",
+        pos: "noun",
+        word: "реке",
+        before: "На рассвете путешественник вышел к ",
+        after: ", заметил следы медведя и вернулся в лагерь.",
+        question: "кому? чему?",
+        initial: "река",
+        permanent: {
+          nounType: "нарицательное",
+          animacy: "неодушевлённое",
+          gender: "женский род",
+          declension: "1-е склонение"
+        },
+        variable: {
+          number: "единственное число",
+          case: "дательный падеж"
+        },
+        syntax: "обстоятельство",
+        syntaxDetail: "вышел куда? — к реке; слово является обстоятельством."
+      },
+      {
+        id: "a-noun-medvedya",
+        pos: "noun",
+        word: "медведя",
+        before: "На рассвете путешественник вышел к реке, заметил следы ",
+        after: " и вернулся в лагерь.",
+        question: "кого? чего?",
+        initial: "медведь",
+        permanent: {
+          nounType: "нарицательное",
+          animacy: "одушевлённое",
+          gender: "мужской род",
+          declension: "2-е склонение"
+        },
+        variable: {
+          number: "единственное число",
+          case: "родительный падеж"
+        },
+        syntax: "определение",
+        syntaxDetail: "следы чьи? — медведя; слово является определением."
+      },
+      {
+        id: "a-noun-lager",
+        pos: "noun",
+        word: "лагерь",
+        before: "На рассвете путешественник вышел к реке, заметил следы медведя и вернулся в ",
+        after: ".",
+        question: "кого? что?",
+        initial: "лагерь",
+        permanent: {
+          nounType: "нарицательное",
+          animacy: "неодушевлённое",
+          gender: "мужской род",
+          declension: "2-е склонение"
+        },
+        variable: {
+          number: "единственное число",
+          case: "винительный падеж"
+        },
+        syntax: "обстоятельство",
+        syntaxDetail: "вернулся куда? — в лагерь; слово является обстоятельством."
+      },
+      {
+        id: "a-adj-vysokaya",
+        pos: "adjective",
+        word: "Высокая",
+        before: "",
+        after: " башня была крепка, казалась древней, а её каменные стены сохраняли холодный блеск.",
+        question: "какая?",
+        initial: "высокий",
+        features: {
+          adjectiveForm: "полная форма",
+          number: "единственное число",
+          gender: "женский род",
+          case: "именительный падеж"
+        },
+        syntax: "определение",
+        syntaxDetail: "башня какая? — высокая; слово является определением."
+      },
+      {
+        id: "a-adj-krepka",
+        pos: "adjective",
+        word: "крепка",
+        before: "Высокая башня была ",
+        after: ", казалась древней, а её каменные стены сохраняли холодный блеск.",
+        question: "какова?",
+        initial: "крепкий",
+        features: {
+          adjectiveForm: "краткая форма",
+          number: "единственное число",
+          gender: "женский род"
+        },
+        syntax: "сказуемое",
+        syntaxDetail: "башня была какова? — крепка; слово является сказуемым.",
+        specialHint: "Краткие прилагательные по падежам не изменяются, поэтому падеж у слова крепка не определяется."
+      },
+      {
+        id: "a-adj-drevney",
+        pos: "adjective",
+        word: "древней",
+        before: "Высокая башня была крепка, казалась ",
+        after: ", а её каменные стены сохраняли холодный блеск.",
+        question: "какой?",
+        initial: "древний",
+        features: {
+          adjectiveForm: "полная форма",
+          number: "единственное число",
+          gender: "женский род",
+          case: "творительный падеж"
+        },
+        syntax: "сказуемое",
+        syntaxDetail: "башня казалась какой? — древней; слово является сказуемым."
+      },
+      {
+        id: "a-adj-kamennye",
+        pos: "adjective",
+        word: "каменные",
+        before: "Высокая башня была крепка, казалась древней, а её ",
+        after: " стены сохраняли холодный блеск.",
+        question: "какие?",
+        initial: "каменный",
+        features: {
+          adjectiveForm: "полная форма",
+          number: "множественное число",
+          case: "именительный падеж"
+        },
+        syntax: "определение",
+        syntaxDetail: "стены какие? — каменные; слово является определением."
+      },
+      {
+        id: "a-adj-holodnyy",
+        pos: "adjective",
+        word: "холодный",
+        before: "Высокая башня была крепка, казалась древней, а её каменные стены сохраняли ",
+        after: " блеск.",
+        question: "какой?",
+        initial: "холодный",
+        features: {
+          adjectiveForm: "полная форма",
+          number: "единственное число",
+          gender: "мужской род",
+          case: "винительный падеж"
+        },
+        syntax: "определение",
+        syntaxDetail: "сохраняли блеск какой? — холодный; слово является определением."
+      },
+      {
+        id: "a-verb-slyshat",
+        pos: "verb",
+        word: "слышат",
+        before: "Ученики ",
+        after: " звонок, быстро собирают книги и записывают домашнее задание, а учитель проверит работы и подведёт итог.",
+        question: "что делают?",
+        initial: "слышать",
+        permanent: {
+          reflexivity: "невозвратный",
+          aspect: "несовершенный вид",
+          conjugation: "II спряжение"
+        },
+        variable: {
+          tense: "настоящее время",
+          number: "множественное число",
+          person: "3-е лицо"
+        },
+        syntax: "сказуемое",
+        syntaxDetail: "ученики что делают? — слышат; слово является сказуемым.",
+        specialHint: "Слышать — глагол-исключение II спряжения."
+      },
+      {
+        id: "a-verb-sobirayut",
+        pos: "verb",
+        word: "собирают",
+        before: "Ученики слышат звонок, быстро ",
+        after: " книги и записывают домашнее задание, а учитель проверит работы и подведёт итог.",
+        question: "что делают?",
+        initial: "собирать",
+        permanent: {
+          reflexivity: "невозвратный",
+          aspect: "несовершенный вид",
+          conjugation: "I спряжение"
+        },
+        variable: {
+          tense: "настоящее время",
+          number: "множественное число",
+          person: "3-е лицо"
+        },
+        syntax: "сказуемое",
+        syntaxDetail: "ученики что делают? — собирают; слово является сказуемым."
+      },
+      {
+        id: "a-verb-zapisyvayut",
+        pos: "verb",
+        word: "записывают",
+        before: "Ученики слышат звонок, быстро собирают книги и ",
+        after: " домашнее задание, а учитель проверит работы и подведёт итог.",
+        question: "что делают?",
+        initial: "записывать",
+        permanent: {
+          reflexivity: "невозвратный",
+          aspect: "несовершенный вид",
+          conjugation: "I спряжение"
+        },
+        variable: {
+          tense: "настоящее время",
+          number: "множественное число",
+          person: "3-е лицо"
+        },
+        syntax: "сказуемое",
+        syntaxDetail: "ученики что делают? — записывают; слово является сказуемым."
+      },
+      {
+        id: "a-verb-proverit",
+        pos: "verb",
+        word: "проверит",
+        before: "Ученики слышат звонок, быстро собирают книги и записывают домашнее задание, а учитель ",
+        after: " работы и подведёт итог.",
+        question: "что сделает?",
+        initial: "проверить",
+        permanent: {
+          reflexivity: "невозвратный",
+          aspect: "совершенный вид",
+          conjugation: "II спряжение"
+        },
+        variable: {
+          tense: "будущее время",
+          number: "единственное число",
+          person: "3-е лицо"
+        },
+        syntax: "сказуемое",
+        syntaxDetail: "учитель что сделает? — проверит; слово является сказуемым."
+      },
+      {
+        id: "a-verb-podvedet",
+        pos: "verb",
+        word: "подведёт",
+        before: "Ученики слышат звонок, быстро собирают книги и записывают домашнее задание, а учитель проверит работы и ",
+        after: " итог.",
+        question: "что сделает?",
+        initial: "подвести",
+        permanent: {
+          reflexivity: "невозвратный",
+          aspect: "совершенный вид",
+          conjugation: "I спряжение"
+        },
+        variable: {
+          tense: "будущее время",
+          number: "единственное число",
+          person: "3-е лицо"
+        },
+        syntax: "сказуемое",
+        syntaxDetail: "учитель что сделает? — подведёт; слово является сказуемым."
+      }
+    ];
+
+    const FIELD_LABELS = {
+      pos: "Часть речи",
+      meaning: "Общее значение",
+      question: "Вопрос к слову",
+      initial: "Начальная форма",
+      nounType: "Собственное или нарицательное",
+      animacy: "Одушевлённое или неодушевлённое",
+      gender: "Род",
+      declension: "Склонение",
+      number: "Число",
+      case: "Падеж",
+      adjectiveForm: "Форма",
+      reflexivity: "Возвратность",
+      aspect: "Вид",
+      conjugation: "Спряжение",
+      tense: "Время",
+      person: "Лицо",
+      syntax: "Синтаксическая роль"
+    };
+
+    const elements = {
+      startScreen: document.getElementById("startScreen"),
+      trainerScreen: document.getElementById("trainerScreen"),
+      resultScreen: document.getElementById("resultScreen"),
+      startForm: document.getElementById("startForm"),
+      studentName: document.getElementById("studentName"),
+      studentClass: document.getElementById("studentClass"),
+      startError: document.getElementById("startError"),
+      levelCards: Array.from(document.querySelectorAll(".level-card")),
+      planDialog: document.getElementById("planDialog"),
+      openPlanButton: document.getElementById("openPlanButton"),
+      closePlanButton: document.getElementById("closePlanButton"),
+      exitButton: document.getElementById("exitButton"),
+      wordProgress: document.getElementById("wordProgress"),
+      levelLabel: document.getElementById("levelLabel"),
+      cleanWordsLabel: document.getElementById("cleanWordsLabel"),
+      progressBar: document.getElementById("progressBar"),
+      blockChip: document.getElementById("blockChip"),
+      stageCounter: document.getElementById("stageCounter"),
+      sentenceText: document.getElementById("sentenceText"),
+      stageForm: document.getElementById("stageForm"),
+      stageTitle: document.getElementById("stageTitle"),
+      stageInstruction: document.getElementById("stageInstruction"),
+      answerGrid: document.getElementById("answerGrid"),
+      feedback: document.getElementById("feedback"),
+      feedbackTitle: document.getElementById("feedbackTitle"),
+      feedbackDetail: document.getElementById("feedbackDetail"),
+      checkButton: document.getElementById("checkButton"),
+      nextButton: document.getElementById("nextButton"),
+      stageDots: document.getElementById("stageDots"),
+      resultIdentity: document.getElementById("resultIdentity"),
+      resultCleanWords: document.getElementById("resultCleanWords"),
+      resultFirstTry: document.getElementById("resultFirstTry"),
+      resultHints: document.getElementById("resultHints"),
+      resultTime: document.getElementById("resultTime"),
+      resultMessageTitle: document.getElementById("resultMessageTitle"),
+      resultMessage: document.getElementById("resultMessage"),
+      mistakeList: document.getElementById("mistakeList"),
+      repeatMistakesButton: document.getElementById("repeatMistakesButton"),
+      restartLevelButton: document.getElementById("restartLevelButton"),
+      printButton: document.getElementById("printButton"),
+      homeButton: document.getElementById("homeButton")
+    };
+
+    const state = {
+      selectedLevel: "",
+      studentName: "",
+      studentClass: "",
+      tasks: [],
+      originalLevelTasks: [],
+      taskIndex: 0,
+      stages: [],
+      stageIndex: 0,
+      stageAttempts: 0,
+      stageResolved: false,
+      currentWordHadError: false,
+      cleanWords: 0,
+      firstTryStages: 0,
+      completedStages: 0,
+      hintsUsed: 0,
+      mistakeIds: new Set(),
+      startedAt: 0,
+      elapsedBeforeRun: 0,
+      repeatMode: false
+    };
+
+    function shuffle(items) {
+      const copy = [...items];
+      for (let index = copy.length - 1; index > 0; index -= 1) {
+        const randomIndex = Math.floor(Math.random() * (index + 1));
+        [copy[index], copy[randomIndex]] = [copy[randomIndex], copy[index]];
+      }
+      return copy;
+    }
+
+    function showScreen(screen) {
+      [elements.startScreen, elements.trainerScreen, elements.resultScreen].forEach((item) => {
+        item.classList.toggle("active", item === screen);
+      });
+      window.scrollTo({ top: 0, behavior: "auto" });
+    }
+
+    function normalizeText(value) {
+      return String(value)
+        .trim()
+        .toLocaleLowerCase("ru-RU")
+        .replace(/ё/g, "е")
+        .replace(/\s+/g, " ");
+    }
+
+    function formatTime(totalSeconds) {
+      const safeSeconds = Math.max(0, Math.round(totalSeconds));
+      const minutes = Math.floor(safeSeconds / 60);
+      const seconds = safeSeconds % 60;
+      return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+    }
+
+    function getCurrentTask() {
+      return state.tasks[state.taskIndex];
+    }
+
+    function makeField(key, answer, choices, type = "select", fullWidth = false) {
+      return {
+        key,
+        label: FIELD_LABELS[key],
+        answer,
+        choices,
+        type,
+        fullWidth
+      };
+    }
+
+    function initialOptions(task) {
+      const source = [...BASIC_TASKS, ...ADVANCED_TASKS]
+        .filter((item) => item.pos === task.pos)
+        .map((item) => item.initial);
+      return Array.from(new Set(source));
+    }
+
+    function questionOptions(pos) {
+      if (pos === "noun") return CHOICES.nounQuestion;
+      if (pos === "adjective") return CHOICES.adjectiveQuestion;
+      return CHOICES.verbQuestion;
+    }
+
+    function syntaxOptions(pos) {
+      return CHOICES.syntax;
+    }
+
+    function fieldChoices(key) {
+      const map = {
+        nounType: CHOICES.nounType,
+        animacy: CHOICES.animacy,
+        gender: CHOICES.gender,
+        declension: CHOICES.declension,
+        number: CHOICES.number,
+        case: CHOICES.case,
+        adjectiveForm: CHOICES.adjectiveForm,
+        reflexivity: CHOICES.reflexivity,
+        aspect: CHOICES.aspect,
+        conjugation: CHOICES.conjugation,
+        tense: CHOICES.tense,
+        person: CHOICES.person
+      };
+      return map[key] || [];
+    }
+
+    function buildStages(task) {
+      const foundationFields = [
+        makeField("pos", POS[task.pos].label, CHOICES.pos),
+        makeField("meaning", POS[task.pos].meaning, CHOICES.meaning),
+        makeField("question", task.question, questionOptions(task.pos)),
+        makeField(
+          "initial",
+          task.initial,
+          state.selectedLevel === "basic" ? initialOptions(task) : [],
+          state.selectedLevel === "basic" ? "select" : "text",
+          true
+        )
+      ];
+
+      const stages = [
+        {
+          id: "foundation",
+          title: "Основа разбора",
+          instruction: "Определи часть речи, значение, вопрос и начальную форму.",
+          hint: "Сначала задай вопрос к выделенному слову в предложении. Затем поставь слово в начальную форму.",
+          fields: foundationFields
+        }
+      ];
+
+      if (task.pos === "noun") {
+        stages.push({
+          id: "permanent",
+          title: "Постоянные признаки",
+          instruction: "Определи признаки, которые сохраняются у существительного при изменении формы.",
+          hint: "Род и склонение определяй по начальной форме существительного.",
+          fields: Object.entries(task.permanent).map(([key, answer]) =>
+            makeField(key, answer, fieldChoices(key))
+          )
+        });
+        stages.push({
+          id: "variable",
+          title: "Непостоянные признаки",
+          instruction: "Определи форму существительного именно в этом предложении.",
+          hint: "Используй предлог и падежный вопрос, а затем определи число.",
+          fields: Object.entries(task.variable).map(([key, answer]) =>
+            makeField(key, answer, fieldChoices(key))
+          )
+        });
+      }
+
+      if (task.pos === "adjective") {
+        stages.push({
+          id: "features",
+          title: "Морфологические признаки",
+          instruction: "Определи только те признаки, которые изучены и выражены в этой форме.",
+          hint: task.specialHint || "Согласуй прилагательное с существительным, к которому оно относится.",
+          fields: Object.entries(task.features).map(([key, answer]) =>
+            makeField(key, answer, fieldChoices(key))
+          )
+        });
+      }
+
+      if (task.pos === "verb") {
+        stages.push({
+          id: "permanent",
+          title: "Постоянные признаки",
+          instruction: "Определи возвратность, вид и спряжение.",
+          hint: task.specialHint || "Проверь наличие -ся/-сь, задай вопрос вида и определи спряжение.",
+          fields: Object.entries(task.permanent).map(([key, answer]) =>
+            makeField(key, answer, fieldChoices(key))
+          )
+        });
+        stages.push({
+          id: "variable",
+          title: "Непостоянные признаки",
+          instruction: "Определи форму глагола в предложении.",
+          hint: "Сначала определи время, затем число и лицо.",
+          fields: Object.entries(task.variable).map(([key, answer]) =>
+            makeField(key, answer, fieldChoices(key))
+          )
+        });
+      }
+
+      stages.push({
+        id: "syntax",
+        title: "Синтаксическая роль",
+        instruction: "Установи, каким членом предложения является выделенное слово.",
+        hint: "Найди слово, от которого зависит выделенное слово, и задай синтаксический вопрос.",
+        fields: [
+          makeField("syntax", task.syntax, syntaxOptions(task.pos), "select", true)
+        ]
+      });
+
+      return stages;
+    }
+
+    function prepareTasks(level, sourceTasks = null) {
+      if (sourceTasks) {
+        return shuffle(sourceTasks);
+      }
+      if (level === "basic") {
+        return ["noun", "adjective", "verb"].flatMap((pos) =>
+          shuffle(BASIC_TASKS.filter((task) => task.pos === pos))
+        );
+      }
+      return shuffle(ADVANCED_TASKS);
+    }
+
+    function resetRunStats() {
+      state.taskIndex = 0;
+      state.stageIndex = 0;
+      state.stageAttempts = 0;
+      state.stageResolved = false;
+      state.currentWordHadError = false;
+      state.cleanWords = 0;
+      state.firstTryStages = 0;
+      state.completedStages = 0;
+      state.hintsUsed = 0;
+      state.mistakeIds = new Set();
+      state.startedAt = Date.now();
+      state.elapsedBeforeRun = 0;
+    }
+
+    function startRun(sourceTasks = null, repeatMode = false) {
+      const fullSource = state.selectedLevel === "basic" ? BASIC_TASKS : ADVANCED_TASKS;
+      state.originalLevelTasks = fullSource;
+      state.tasks = prepareTasks(state.selectedLevel, sourceTasks);
+      state.repeatMode = repeatMode;
+      resetRunStats();
+      showScreen(elements.trainerScreen);
+      renderTask();
+    }
+
+    function renderSentence(task) {
+      elements.sentenceText.replaceChildren();
+      elements.sentenceText.append(document.createTextNode(task.before));
+      const target = document.createElement("strong");
+      target.className = "target-word";
+      target.textContent = task.word;
+      elements.sentenceText.append(target);
+      elements.sentenceText.append(document.createTextNode(task.after));
+    }
+
+    function createAnswerControl(field) {
+      const wrapper = document.createElement("label");
+      wrapper.className = `answer-field${field.fullWidth ? " full-width" : ""}`;
+      wrapper.htmlFor = `answer-${field.key}`;
+
+      const label = document.createElement("span");
+      label.className = "answer-label";
+      label.textContent = field.label;
+      wrapper.append(label);
+
+      let control;
+      if (field.type === "text") {
+        control = document.createElement("input");
+        control.type = "text";
+        control.className = "answer-input";
+        control.autocomplete = "off";
+        control.spellcheck = false;
+        control.placeholder = "Напиши начальную форму";
+      } else {
+        control = document.createElement("select");
+        control.className = "answer-select";
+
+        const placeholder = document.createElement("option");
+        placeholder.value = "";
+        placeholder.textContent = "Выбери ответ";
+        control.append(placeholder);
+
+        shuffle(field.choices).forEach((choice) => {
+          const option = document.createElement("option");
+          option.value = choice;
+          option.textContent = choice;
+          control.append(option);
+        });
+      }
+
+      control.id = `answer-${field.key}`;
+      control.name = field.key;
+      control.dataset.answer = field.answer;
+      control.required = true;
+      wrapper.append(control);
+      return wrapper;
+    }
+
+    function renderStage() {
+      const stage = state.stages[state.stageIndex];
+      state.stageAttempts = 0;
+      state.stageResolved = false;
+
+      elements.stageTitle.textContent = stage.title;
+      elements.stageInstruction.textContent = stage.instruction;
+      elements.stageCounter.textContent = `Этап ${state.stageIndex + 1} из ${state.stages.length}`;
+      elements.answerGrid.replaceChildren();
+      stage.fields.forEach((field) => elements.answerGrid.append(createAnswerControl(field)));
+
+      elements.feedback.className = "feedback";
+      elements.feedbackTitle.textContent = "";
+      elements.feedbackDetail.textContent = "";
+      elements.checkButton.hidden = false;
+      elements.nextButton.hidden = true;
+      elements.nextButton.textContent =
+        state.stageIndex === state.stages.length - 1 ? "Следующее слово" : "Следующий этап";
+
+      renderStageDots();
+
+      const firstControl = elements.answerGrid.querySelector("select, input");
+      if (firstControl) firstControl.focus({ preventScroll: true });
+    }
+
+    function renderStageDots() {
+      elements.stageDots.replaceChildren();
+      state.stages.forEach((stage, index) => {
+        const dot = document.createElement("span");
+        dot.className = "stage-dot";
+        if (index < state.stageIndex) dot.classList.add("done");
+        if (index === state.stageIndex) dot.classList.add("current");
+        dot.setAttribute("aria-label", `${stage.title}: ${index < state.stageIndex ? "выполнено" : index === state.stageIndex ? "текущий этап" : "впереди"}`);
+        elements.stageDots.append(dot);
+      });
+    }
+
+    function renderTask() {
+      const task = getCurrentTask();
+      state.stages = buildStages(task);
+      state.stageIndex = 0;
+      state.currentWordHadError = false;
+
+      const total = state.tasks.length;
+      elements.wordProgress.textContent = `Слово ${state.taskIndex + 1} из ${total}`;
+      elements.levelLabel.textContent =
+        `${state.selectedLevel === "basic" ? "Базовый" : "Повышенный"} уровень${state.repeatMode ? " · работа над ошибками" : ""}`;
+      elements.cleanWordsLabel.textContent = `Без ошибок: ${state.cleanWords}`;
+      elements.progressBar.style.width = `${(state.taskIndex / total) * 100}%`;
+
+      if (state.selectedLevel === "basic") {
+        elements.blockChip.textContent = POS[task.pos].block;
+        elements.blockChip.classList.remove("hidden");
+      } else {
+        elements.blockChip.textContent = "Определи часть речи";
+        elements.blockChip.classList.remove("hidden");
+      }
+
+      renderSentence(task);
+      renderStage();
+      window.scrollTo({ top: 0, behavior: state.taskIndex === 0 ? "auto" : "smooth" });
+    }
+
+    function showFeedback(type, title, detail) {
+      elements.feedback.className = `feedback visible ${type}`;
+      elements.feedbackTitle.textContent = title;
+      elements.feedbackDetail.textContent = detail;
+    }
+
+    function getControls() {
+      return Array.from(elements.answerGrid.querySelectorAll("select, input"));
+    }
+
+    function stageAnswersSummary(stage) {
+      return stage.fields
+        .map((field) => `${field.label.toLocaleLowerCase("ru-RU")}: ${field.answer}`)
+        .join("; ");
+    }
+
+    function checkStage(event) {
+      event.preventDefault();
+      if (state.stageResolved) return;
+
+      const controls = getControls();
+      const hasBlank = controls.some((control) => !control.value.trim());
+      if (hasBlank) {
+        showFeedback("error", "Не всё заполнено.", "Выбери или запиши ответ в каждом поле.");
+        controls.forEach((control) => {
+          if (!control.value.trim()) {
+            control.classList.add("is-wrong");
+            control.setAttribute("aria-invalid", "true");
+          }
+        });
+        return;
+      }
+
+      state.stageAttempts += 1;
+      const wrongControls = [];
+
+      controls.forEach((control) => {
+        control.classList.remove("is-correct", "is-wrong");
+        control.removeAttribute("aria-invalid");
+        const isCorrect = normalizeText(control.value) === normalizeText(control.dataset.answer);
+        control.classList.add(isCorrect ? "is-correct" : "is-wrong");
+        if (!isCorrect) {
+          control.setAttribute("aria-invalid", "true");
+          wrongControls.push(control);
+        }
+      });
+
+      if (wrongControls.length === 0) {
+        state.stageResolved = true;
+        state.completedStages += 1;
+        if (state.stageAttempts === 1) state.firstTryStages += 1;
+        controls.forEach((control) => {
+          control.disabled = true;
+        });
+        showFeedback(
+          "success",
+          "Верно.",
+          state.stages[state.stageIndex].id === "syntax"
+            ? getCurrentTask().syntaxDetail
+            : stageAnswersSummary(state.stages[state.stageIndex])
+        );
+        elements.checkButton.hidden = true;
+        elements.nextButton.hidden = false;
+        elements.nextButton.focus();
+        return;
+      }
+
+      state.currentWordHadError = true;
+      state.mistakeIds.add(getCurrentTask().id);
+
+      if (state.stageAttempts === 1) {
+        showFeedback(
+          "error",
+          "Есть неточность.",
+          `Проверь ${wrongControls.length === 1 ? "отмеченное поле" : "отмеченные поля"} и попробуй ещё раз.`
+        );
+        wrongControls[0].focus();
+        return;
+      }
+
+      if (state.stageAttempts === 2) {
+        state.hintsUsed += 1;
+        const currentStage = state.stages[state.stageIndex];
+        const specialHint =
+          (currentStage.id === "permanent" || currentStage.id === "features") && getCurrentTask().specialHint
+            ? getCurrentTask().specialHint
+            : currentStage.hint;
+        showFeedback("hint", "Подсказка.", specialHint);
+        wrongControls[0].focus();
+        return;
+      }
+
+      const currentStage = state.stages[state.stageIndex];
+      controls.forEach((control) => {
+        control.value = control.dataset.answer;
+        control.classList.remove("is-wrong");
+        control.classList.add("is-correct");
+        control.removeAttribute("aria-invalid");
+        control.disabled = true;
+      });
+      state.stageResolved = true;
+      state.completedStages += 1;
+      showFeedback("hint", "Сверься с эталоном.", stageAnswersSummary(currentStage));
+      elements.checkButton.hidden = true;
+      elements.nextButton.hidden = false;
+      elements.nextButton.focus();
+    }
+
+    function goNext() {
+      if (!state.stageResolved) return;
+
+      if (state.stageIndex < state.stages.length - 1) {
+        state.stageIndex += 1;
+        renderStage();
+        return;
+      }
+
+      if (!state.currentWordHadError) state.cleanWords += 1;
+      state.taskIndex += 1;
+
+      if (state.taskIndex >= state.tasks.length) {
+        finishRun();
+        return;
+      }
+
+      renderTask();
+    }
+
+    function finishRun() {
+      const elapsed = state.elapsedBeforeRun + (Date.now() - state.startedAt) / 1000;
+      const totalStages = state.completedStages;
+      const firstTryPercent = totalStages > 0
+        ? Math.round((state.firstTryStages / totalStages) * 100)
+        : 0;
+
+      elements.resultIdentity.textContent =
+        `${state.studentName}, ${state.studentClass} · ${state.selectedLevel === "basic" ? "базовый" : "повышенный"} уровень${state.repeatMode ? " · работа над ошибками" : ""}`;
+      elements.resultCleanWords.textContent = `${state.cleanWords}/${state.tasks.length}`;
+      elements.resultFirstTry.textContent = `${firstTryPercent}%`;
+      elements.resultHints.textContent = String(state.hintsUsed);
+      elements.resultTime.textContent = formatTime(elapsed);
+
+      const mistakes = state.tasks.filter((task) => state.mistakeIds.has(task.id));
+      elements.mistakeList.replaceChildren();
+
+      if (mistakes.length === 0) {
+        elements.resultMessageTitle.textContent = "Отличный результат";
+        elements.resultMessage.textContent = "Все слова разобраны без ошибок. Можно переходить к следующему уровню или пройти тренировку ещё раз.";
+      } else {
+        elements.resultMessageTitle.textContent = "Что стоит повторить";
+        elements.resultMessage.textContent = "Ниже собраны слова, в разборе которых понадобилась дополнительная попытка или подсказка.";
+        mistakes.forEach((task) => {
+          const item = document.createElement("li");
+          item.textContent = task.word;
+          elements.mistakeList.append(item);
+        });
+      }
+
+      elements.repeatMistakesButton.hidden = mistakes.length === 0;
+      elements.repeatMistakesButton.dataset.ids = mistakes.map((task) => task.id).join(",");
+      elements.progressBar.style.width = "100%";
+      showScreen(elements.resultScreen);
+    }
+
+    function returnHome() {
+      showScreen(elements.startScreen);
+      elements.startError.textContent = "";
+      elements.studentName.focus({ preventScroll: true });
+    }
+
+    elements.levelCards.forEach((card) => {
+      card.addEventListener("click", () => {
+        state.selectedLevel = card.dataset.level;
+        elements.levelCards.forEach((item) => {
+          const selected = item === card;
+          item.classList.toggle("selected", selected);
+          item.setAttribute("aria-pressed", String(selected));
+        });
+        elements.startError.textContent = "";
+      });
+    });
+
+    elements.startForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const studentName = elements.studentName.value.trim();
+      const studentClass = elements.studentClass.value.trim();
+
+      if (!studentName || !studentClass || !state.selectedLevel) {
+        elements.startError.textContent = "Заполни имя, класс и выбери уровень.";
+        if (!studentName) {
+          elements.studentName.focus();
+        } else if (!studentClass) {
+          elements.studentClass.focus();
+        } else {
+          elements.levelCards[0].focus();
+        }
+        return;
+      }
+
+      state.studentName = studentName;
+      state.studentClass = studentClass;
+      elements.startError.textContent = "";
+      startRun();
+    });
+
+    elements.stageForm.addEventListener("submit", checkStage);
+    elements.nextButton.addEventListener("click", goNext);
+
+    elements.openPlanButton.addEventListener("click", () => {
+      if (typeof elements.planDialog.showModal === "function") {
+        elements.planDialog.showModal();
+      } else {
+        elements.planDialog.setAttribute("open", "");
+      }
+    });
+
+    elements.closePlanButton.addEventListener("click", () => {
+      elements.planDialog.close();
+    });
+
+    elements.planDialog.addEventListener("click", (event) => {
+      const rect = elements.planDialog.getBoundingClientRect();
+      const inside =
+        event.clientX >= rect.left &&
+        event.clientX <= rect.right &&
+        event.clientY >= rect.top &&
+        event.clientY <= rect.bottom;
+      if (!inside) elements.planDialog.close();
+    });
+
+    elements.exitButton.addEventListener("click", () => {
+      const shouldExit = window.confirm("Вернуться к выбору уровня? Текущий результат не сохранится.");
+      if (shouldExit) returnHome();
+    });
+
+    elements.repeatMistakesButton.addEventListener("click", () => {
+      const ids = new Set(elements.repeatMistakesButton.dataset.ids.split(",").filter(Boolean));
+      const tasks = state.originalLevelTasks.filter((task) => ids.has(task.id));
+      if (tasks.length > 0) startRun(tasks, true);
+    });
+
+    elements.restartLevelButton.addEventListener("click", () => startRun());
+    elements.printButton.addEventListener("click", () => window.print());
+    elements.homeButton.addEventListener("click", returnHome);
+  </script>
+</body>
+</html>
